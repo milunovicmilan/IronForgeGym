@@ -1221,3 +1221,65 @@ ol {
 @media only screen and (max-width: 767px) {
   .hero-section .hs-slider .hs-item { height: 600px !important; min-height: 600px; box-sizing: border-box; }
 }
+
+/* ==========================================================================
+   Milestone 4 - connected frontend
+   ========================================================================== */
+
+/* Role-based UI: router.js puts role-guest, role-user or role-admin on <body>.
+   This only decides what is SHOWN; the backend checks every request (401/403). */
+body.role-guest .user-only, body.role-guest .admin-only, body.role-guest .auth-only,
+body.role-user .guest-only, body.role-user .admin-only,
+body.role-admin .guest-only, body.role-admin .user-only { display: none !important; }
+
+/* Loading / empty / error placeholders */
+.api-placeholder { text-align: center; padding: 50px 20px; color: #c4c4c4; }
+.api-placeholder i { font-size: 36px; color: #f36100; margin-bottom: 15px; display: block; }
+
+/* Dark theme for Bootstrap modals and forms */
+.if-modal { background: #0a0a0a; border: 1px solid #363636; color: #c4c4c4; }
+.if-modal .modal-header, .if-modal .modal-footer { border-color: #363636; }
+.if-modal .modal-title { color: #ffffff; font-weight: 600; }
+.if-modal .close { color: #ffffff; text-shadow: none; opacity: .8; }
+.if-label { color: #ffffff; margin-bottom: 8px; font-weight: 600; display: block; }
+.if-input { font-size: 14px; color: #c4c4c4; width: 100%; height: 46px; border: 1px solid #363636; padding: 0 15px; background: #151515; margin-bottom: 18px; border-radius: 3px; }
+textarea.if-input { height: 90px; padding-top: 10px; }
+.if-input:focus { border-color: #f36100; outline: none; }
+.if-btn { border: none; cursor: pointer; padding: 12px 25px; }
+.if-btn-secondary { border: 1px solid #363636; background: transparent; color: #c4c4c4; padding: 12px 25px; cursor: pointer; font-weight: 600; text-transform: uppercase; }
+.if-btn-small { background: #363636; color: #ffffff; border: none; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-size: 13px; margin: 2px; }
+.if-btn-small.danger { background: transparent; border: 1px solid #ff4444; color: #ff4444; }
+.if-btn-small.orange { background: #f36100; }
+.if-btn-small:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Cards used on the dashboard, profile and admin panel */
+.if-card { background: #0a0a0a; padding: 30px; border-radius: 8px; border: 1px solid #363636; margin-bottom: 30px; }
+.if-card h4 { color: #ffffff; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; }
+.if-card h4 i { color: #f36100; margin-right: 10px; }
+.if-row { display: flex; justify-content: space-between; margin-bottom: 10px; color: #c4c4c4; }
+.if-row strong { color: #ffffff; }
+
+/* Class filter (classes page) */
+.class-filter { background: transparent; border: none; color: #c4c4c4; font-weight: 600; text-transform: uppercase; padding: 8px 15px; cursor: pointer; }
+.class-filter.active { color: #f36100; }
+
+/* Admin panel */
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 25px; }
+.admin-tab { background: #252525; color: #c4c4c4; border: none; border-radius: 5px; padding: 10px 18px; cursor: pointer; font-weight: 600; }
+.admin-tab.active { background: #f36100; color: #ffffff; }
+.admin-table { width: 100%; color: #c4c4c4; font-size: 14px; }
+.admin-table th { color: #ffffff; border-bottom: 1px solid #363636; padding: 10px 8px; text-transform: uppercase; font-size: 12px; }
+.admin-table td { border-bottom: 1px solid #252525; padding: 10px 8px; vertical-align: middle; }
+.admin-table img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+.admin-search { max-width: 300px; margin-bottom: 0; }
+
+/* Status badges */
+.if-badge { display: inline-block; padding: 5px 12px; border-radius: 5px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.if-badge.green { background: rgba(76, 175, 80, .1); color: #4caf50; }
+.if-badge.red { background: rgba(255, 68, 68, .1); color: #ff4444; }
+.if-badge.grey { background: #252525; color: #c4c4c4; }
+.if-badge.orange { background: rgba(243, 97, 0, .1); color: #f36100; }
+
+/* Weather widget (Open-Meteo) */
+.weather-temp { color: #ffffff; font-size: 42px; font-weight: 700; line-height: 1; }
+.weather-advice { background: #151515; border-left: 4px solid #f36100; padding: 12px 15px; border-radius: 5px; margin-top: 15px; color: #ffffff; }

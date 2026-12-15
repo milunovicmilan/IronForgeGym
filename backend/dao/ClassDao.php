@@ -39,6 +39,23 @@ class ClassDao extends BaseDao {
        return $stmt->fetch();
    }
 
+   /** Every class with trainer, category and the number of free spots (for the UI lists). */
+   public function getAllWithDetails() {
+       $stmt = $this->connection->prepare("
+           SELECT c.*, t.full_name AS trainer_name, cat.name AS category_name,
+                  COUNT(b.booking_id) AS booked_count,
+                  (c.capacity - COUNT(b.booking_id)) AS available_spots
+           FROM classes c
+           LEFT JOIN trainers t ON c.trainer_id = t.trainer_id
+           LEFT JOIN categories cat ON c.category_id = cat.category_id
+           LEFT JOIN bookings b ON b.class_id = c.class_id AND b.status = 'booked'
+           GROUP BY c.class_id
+           ORDER BY c.schedule_time ASC
+       ");
+       $stmt->execute();
+       return $stmt->fetchAll();
+   }
+
    public function getAvailableClasses() {
        $stmt = $this->connection->prepare("
            SELECT c.*, (c.capacity - COUNT(b.booking_id)) as available_spots

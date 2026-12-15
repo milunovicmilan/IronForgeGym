@@ -8,13 +8,30 @@ class BookingDao extends BaseDao {
 
    public function getByUser($userId) {
        $stmt = $this->connection->prepare("
-           SELECT b.*, c.title as class_title, c.schedule_time 
+           SELECT b.*, c.title as class_title, c.schedule_time, c.image AS class_image,
+                  t.full_name AS trainer_name, cat.name AS category_name
            FROM bookings b
            JOIN classes c ON b.class_id = c.class_id
+           LEFT JOIN trainers t ON c.trainer_id = t.trainer_id
+           LEFT JOIN categories cat ON c.category_id = cat.category_id
            WHERE b.user_id = :user_id 
            ORDER BY b.booking_date DESC
        ");
        $stmt->bindParam(':user_id', $userId);
+       $stmt->execute();
+       return $stmt->fetchAll();
+   }
+
+   /** All bookings with the member's name and the class title (admin panel). */
+   public function getAllWithDetails() {
+       $stmt = $this->connection->prepare("
+           SELECT b.*, u.full_name AS user_name, u.email AS user_email,
+                  c.title AS class_title, c.schedule_time
+           FROM bookings b
+           LEFT JOIN users u ON b.user_id = u.user_id
+           LEFT JOIN classes c ON b.class_id = c.class_id
+           ORDER BY b.booking_date DESC
+       ");
        $stmt->execute();
        return $stmt->fetchAll();
    }

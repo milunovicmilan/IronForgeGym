@@ -103,7 +103,7 @@ ChatGPT / Codex (OpenAI)
 - Wrote and executed CLI, HTTP, documentation and concurrency checks; documented XAMPP setup.
 
 ### Representative Prompts (Paraphrased)
-- "Do the necessary work, test it and return the files here; do not push anything."
+- "Do the necessary work, test it and return the files here; do not push anything. I will work on problems to solve it."
 - "Keep My Account/Logout navigation for when real login is introduced."
 
 ### AI Errors and Corrections
@@ -123,3 +123,47 @@ The existing DAO tests, 50 service checks, 74 HTTP checks through both PHP's dev
 Weather fixture tests verify normalization, workout advice, failure handling and logging. The live Open-Meteo request is blocked by the cloud's destination policy and is not claimed as passed. No fake weather data is used by the application.
 
 
+
+## Milestone 4
+
+### AI Tool Used
+Claude Code (Anthropic), working on a cloud copy of the repository. The student reviewed the changes and pushed them from their own computer.
+
+### Tasks Performed
+- Reviewed the Milestone 4 requirements and Labs 07, 08, 10 and 11, and the existing M1–M3 code and AI log.
+- Added JWT register/login/me with firebase/php-jwt, Auth/Role/RequestLog/Error middleware, ownership rules in services, info/error logging and Swagger bearer authentication.
+- Connected every frontend page to the API (config, auth, rest-client, utils and one page script per view), removed all static data and inline scripts, and added role-based navigation, route guards and an admin panel.
+- Extended the HTTP and documentation tests; ran DAO, service, HTTP, docs, weather and concurrency tests and a 47-step browser test through both the PHP dev server and Apache.
+
+### Representative Prompts (Paraphrased)
+- "Prepare everything, try to solve the problems and show where exactly i need to cooperate. I will git add and push myself. Do not change Milestones 1–3 unless necessary."
+- "A user must never see admin things: a logged-in user sees My Account, an admin sees Admin."
+- "Guests may see classes, trainers and plans; everything else needs login."
+
+### AI Errors and Corrections
+
+**1. Admin booking form could not be submitted**
+The assistant generated the admin create-booking form with a required Status select but no default value. The browser test showed that the empty required field blocked saving. Default values were added to the generic admin form (status `booked`, role `user`, start date today), and the browser test was rerun successfully.
+
+**2. Page objects were not reachable from the router**
+The first router looked up page scripts through `window[...]`, but the page objects were declared with `const`, which does not create `window` properties. Pages stayed empty without any console error. The router was changed to use direct references to each page object.
+
+**3. Logs folder placeholder ignored by Git**
+The assistant added `backend/logs/.gitkeep`, but an earlier global `logs` rule in `.gitignore` still ignored it, so the folder would be missing after cloning. `git status --ignored` exposed it. A negation for the folder was added while log files stay ignored.
+
+**4. Documentation test did not find nested routes**
+`/auth/me` was first registered inside a `/auth` prefix group. The docs test reads full route paths from the route files, so it reported the endpoint as undocumented. The routes were written with full paths in a prefix-less group.
+
+**5. Old concurrency test failed after routes were protected**
+The Milestone 3 concurrency test created its fixtures without a token and failed with 401 through Apache. The test now logs in as the demo admin first; the result passed again.
+
+### Validation and Limitations
+Through PHP's development server and Apache (XAMPP-like setup): DAO tests, 50 service checks, 119 HTTP checks (including authentication, roles and ownership), documentation and security checks (29 paths / 59 operations), weather fixture tests, the concurrency test and 47 browser checks of all pages as guest, user and admin passed, with no console errors. The `Authorization` header passes through Apache via `.htaccess`.
+
+The live Open-Meteo request and externally hosted icons/fonts are blocked in the cloud environment, so the weather widget showed its friendly error message there; it must be checked on the local XAMPP installation.
+
+The student verified the application locally on XAMPP (Apache + MySQL): all pages as guest, user and admin, registration, booking and cancellation, admin CRUD, promoting a user to admin, Swagger authorization and both log files.
+
+The Sarajevo weather widget worked with the live Open-Meteo API.
+
+The student made the main design decisions: an image column for classes and trainers, users buy a membership for themselves, guests can browse the public catalog (classes, trainers and plans), one tabbed admin panel, and role-based navigation (guest: Login/Register, user: My Account, admin: Admin) so that regular users never see admin features. The student created the milestone4 branch from main, applied and reviewed the changes, configured config.php and the database, and opened the pull request for review.

@@ -13,8 +13,23 @@
             '/classes': 'views/classes.html',
             '/trainers': 'views/trainers.html',
             '/profile': 'views/profile.html',
-            '/bookings': 'views/bookings.html'
+            '/bookings': 'views/bookings.html',
+            '/admin': 'views/admin.html'
         },
+
+        // The page script (js/pages/*.js) that fills each view with data from the API.
+        // router.js is loaded last in index.html, so all page objects exist here.
+        pages: {
+            '/': HomePage, '/plans': HomePage, '/login': LoginPage, '/register': RegisterPage,
+            '/dashboard': DashboardPage, '/classes': ClassesPage, '/trainers': TrainersPage,
+            '/profile': ProfilePage, '/bookings': BookingsPage, '/admin': AdminPage
+        },
+
+        // Who may open which view. This is user experience only: the backend checks every request.
+        loginRequired: ['/dashboard', '/profile', '/bookings', '/admin'],
+        adminOnly: ['/admin'],
+        userOnly: ['/dashboard', '/bookings'],   // the admin's account page is the admin panel
+        guestOnly: ['/login', '/register'],
 
         init: function() {
             
@@ -23,12 +38,36 @@
             window.addEventListener('load', () => this.handleRoute());
 
             this.attachNavListeners();
-            this.attachDemoLogin();
             this.attachMobileMenuListeners();
+            toastr.options = { positionClass: 'toast-bottom-right', timeOut: 3500, preventDuplicates: true };
+            const year = document.getElementById('copyright-year');
+            if (year) year.textContent = new Date().getFullYear();
         },
 
         handleRoute: function() {
             const hash = window.location.hash.slice(1) || '/';
+            this.updateRoleUi();
+
+            // Special routes without a view.
+            if (hash === '/logout') { Auth.logout(); return; }
+            if (hash === '/account') { this.redirect(Auth.isLoggedIn() ? Auth.homeRoute() : '/login'); return; }
+
+            // Guards: not logged in -> login page; wrong role -> a message and the right page.
+            if (this.loginRequired.includes(hash) && !Auth.isLoggedIn()) {
+                toastr.warning('Please log in first.');
+                this.redirect('/login');
+                return;
+            }
+            if (this.adminOnly.includes(hash) && !Auth.isAdmin()) {
+                toastr.error('You do not have permission to open this page.');
+                this.redirect(Auth.homeRoute());
+                return;
+            }
+            if ((this.userOnly.includes(hash) && Auth.isAdmin()) || (this.guestOnly.includes(hash) && Auth.isLoggedIn())) {
+                this.redirect(Auth.homeRoute());
+                return;
+            }
+
             const route = this.routes[hash];
 
             if (route) {
@@ -61,6 +100,7 @@
                     
                     
                     this.reinitPlugins();
+                    this.startPage(route);
                     if (route === '/plans') {
                         requestAnimationFrame(() => {
                             const plans = document.getElementById('our-plans');
@@ -83,26 +123,23 @@
                 });
         },
 
-        attachDemoLogin: function() {
-            // The views are injected dynamically, so bind to the persistent document.
-            document.addEventListener('submit', (event) => {
-                if (event.target && event.target.id === 'loginForm') {
-                    event.preventDefault();
-                    // Never put passwords in the URL or browser console.
-                    alert('Demo login — authentication will be available in a later milestone.');
-                }
-                if (event.target && event.target.id === 'registerForm') {
-                    event.preventDefault();
-                    const form = event.target;
-                    const password = form.querySelector('#password').value;
-                    const confirmation = form.querySelector('#confirmPassword').value;
-                    if (password !== confirmation) {
-                        alert('Passwords do not match!');
-                        return;
-                    }
-                    alert('Demo registration — account creation will be available in a later milestone.');
-                }
-            });
+        // Puts role-guest / role-user / role-admin on <body>; CSS shows the matching menu items.
+        updateRoleUi: function() {
+            const user = Auth.getUser();
+            const role = user ? (user.role === Constants.ADMIN_ROLE ? 'admin' : 'user') : 'guest';
+            document.body.classList.remove('role-guest', 'role-user', 'role-admin');
+            document.body.classList.add('role-' + role);
+        },
+
+        redirect: function(route) {
+            if (window.location.hash === '#' + route) { this.handleRoute(); }
+            else { window.location.hash = route; }
+        },
+
+        // Runs the page script of the view every time the view is shown.
+        startPage: function(route) {
+            const page = this.pages[route];
+            if (page && typeof page.init === 'function') { page.init(); }
         },
 
         attachMobileMenuListeners: function() {

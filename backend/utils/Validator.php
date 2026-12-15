@@ -53,6 +53,14 @@ class Validator {
         }
         return $date;
     }
+    /** A file name from frontend/assets (e.g. MikeJohnson.jpg) or a full https:// image URL. */
+    public static function image(mixed $value, string $field = 'image'): void {
+        if (!is_string($value) || strlen($value) > 255 ||
+            !(preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*\.(jpe?g|png|gif|webp)$/iD', $value) ||
+              (preg_match('~^https://[^\s<>"\']+$~D', $value) && filter_var($value, FILTER_VALIDATE_URL)))) {
+            throw new ValidationException("Field '$field' must be an image file name from frontend/assets (e.g. photo.jpg) or an https:// URL.");
+        }
+    }
     public static function password(mixed $value): void {
         if (!is_string($value) || strlen($value) < 8 || strlen($value) > 72 ||
             !preg_match('/[a-zA-Z]/', $value) || !preg_match('/[0-9]/', $value) || str_contains($value, "\0")) {

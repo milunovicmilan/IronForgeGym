@@ -9,6 +9,19 @@ class UserService extends BaseService {
         Validator::required($data, ['password']);
         return parent::create($data);
     }
+    public function update($id, array $data, ?array $currentUser = null): array {
+        if ($currentUser !== null && (int)$id === (int)$currentUser['id'] &&
+            array_key_exists('role', $data) && $data['role'] !== $currentUser['role']) {
+            throw new ValidationException('You cannot change your own role.');
+        }
+        return parent::update($id, $data);
+    }
+    public function delete($id, ?array $currentUser = null): void {
+        if ($currentUser !== null && (int)$id === (int)$currentUser['id']) {
+            throw new ValidationException('You cannot delete your own account.');
+        }
+        parent::delete($id);
+    }
     protected function input(array $data): array {
         $data = parent::input($data);
         if (isset($data['email']) && is_string($data['email'])) { $data['email'] = strtolower($data['email']); }

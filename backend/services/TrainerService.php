@@ -3,13 +3,14 @@ require_once __DIR__ . '/BaseService.php';
 require_once __DIR__ . '/../dao/TrainerDao.php';
 require_once __DIR__ . '/../dao/ClassDao.php';
 class TrainerService extends BaseService {
-    protected array $fields = ['full_name', 'specialization', 'phone', 'email', 'experience_years'];
+    protected array $fields = ['full_name', 'specialization', 'phone', 'email', 'experience_years', 'image'];
     public function __construct() { parent::__construct(new TrainerDao(), 'Trainer'); }
     protected function input(array $data): array {
         $data = parent::input($data);
         if (isset($data['email']) && is_string($data['email'])) {
             $data['email'] = $data['email'] === '' ? null : strtolower($data['email']);
         }
+        if (array_key_exists('image', $data) && $data['image'] === '') { $data['image'] = null; }
         return $data;
     }
     protected function validate(array $data, ?int $id = null): void {
@@ -18,6 +19,7 @@ class TrainerService extends BaseService {
         foreach (['specialization' => 100, 'phone' => 20] as $field => $max) {
             if (isset($data[$field])) { Validator::text($data[$field], $field, 0, $max); }
         }
+        if (isset($data['image'])) { Validator::image($data['image']); }
         if (isset($data['experience_years'])) { Validator::integer($data['experience_years'], 'experience_years', 0, 80); }
         if (isset($data['email'])) {
             Validator::email($data['email']);
