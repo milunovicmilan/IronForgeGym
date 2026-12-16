@@ -2,7 +2,7 @@
 use OpenApi\Attributes as OA;
 class CategoryPaths {
     #[OA\Get(
-        path: '/categories', tags: ['categories'], summary: 'List categories',
+        path: '/categories', tags: ['categories'], summary: 'List categories', security: [],
         responses: [
             new OA\Response(response: 200, description: 'List categories', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Category'))),
             new OA\Response(response: 500, description: 'Unexpected server error', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 500, 'error' => 'Something went wrong on the server. Please try again later.']))
@@ -11,7 +11,7 @@ class CategoryPaths {
     public function endpoint0() {}
 
     #[OA\Get(
-        path: '/categories/{id}', tags: ['categories'], summary: 'Get one categories',
+        path: '/categories/{id}', tags: ['categories'], summary: 'Get one categories', security: [],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1), example: 1)],
         responses: [
             new OA\Response(response: 200, description: 'Get one categories', content: new OA\JsonContent(ref: '#/components/schemas/Category')),
@@ -28,6 +28,8 @@ class CategoryPaths {
         responses: [
             new OA\Response(response: 201, description: 'Create categories', content: new OA\JsonContent(ref: '#/components/schemas/Category')),
             new OA\Response(response: 400, description: 'Invalid request or business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 401, 'error' => 'Missing authentication token.'])),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 403, 'error' => 'You do not have permission to do this.'])),
             new OA\Response(response: 500, description: 'Unexpected server error', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 500, 'error' => 'Something went wrong on the server. Please try again later.']))
         ]
     )]
@@ -41,6 +43,8 @@ class CategoryPaths {
             new OA\Response(response: 200, description: 'Update supplied fields of categories', content: new OA\JsonContent(ref: '#/components/schemas/Category')),
             new OA\Response(response: 400, description: 'Invalid request or business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 404, 'error' => 'Record not found.'])),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 401, 'error' => 'Missing authentication token.'])),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 403, 'error' => 'You do not have permission to do this.'])),
             new OA\Response(response: 500, description: 'Unexpected server error', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 500, 'error' => 'Something went wrong on the server. Please try again later.']))
         ]
     )]
@@ -54,6 +58,8 @@ class CategoryPaths {
             new OA\Response(response: 200, description: 'Partially update categories', content: new OA\JsonContent(ref: '#/components/schemas/Category')),
             new OA\Response(response: 400, description: 'Invalid request or business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 404, 'error' => 'Record not found.'])),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 401, 'error' => 'Missing authentication token.'])),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 403, 'error' => 'You do not have permission to do this.'])),
             new OA\Response(response: 500, description: 'Unexpected server error', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 500, 'error' => 'Something went wrong on the server. Please try again later.']))
         ]
     )]
@@ -66,13 +72,15 @@ class CategoryPaths {
             new OA\Response(response: 200, description: 'Delete categories', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 400, description: 'Invalid request or business rule', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 404, description: 'Record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 404, 'error' => 'Record not found.'])),
+            new OA\Response(response: 401, description: 'Missing, invalid or expired token', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 401, 'error' => 'Missing authentication token.'])),
+            new OA\Response(response: 403, description: 'Admins only', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 403, 'error' => 'You do not have permission to do this.'])),
             new OA\Response(response: 500, description: 'Unexpected server error', content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['status' => 500, 'error' => 'Something went wrong on the server. Please try again later.']))
         ]
     )]
     public function endpoint5() {}
 
     #[OA\Get(
-        path: '/categories/{id}/classes', tags: ['categories'], summary: 'List category classes',
+        path: '/categories/{id}/classes', tags: ['categories'], summary: 'List category classes', security: [],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1), example: 1)],
         responses: [
             new OA\Response(response: 200, description: 'List category classes', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Class'))),

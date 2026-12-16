@@ -1,0 +1,105 @@
+<!-- Admin Panel (admins only: router.js guard + RoleMiddleware in the backend) -->
+<section class="pricing-section spad">
+    <div class="container">
+        <!-- Header -->
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="if-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                        <div>
+                            <h3 id="admin-welcome" style="color: #ffffff; font-weight: 600; margin-bottom: 10px;">Admin Panel</h3>
+                            <p style="color: #c4c4c4; margin-bottom: 0;">Manage users, classes, trainers, plans and bookings of IronForge Gym.</p>
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <a href="#/profile" style="background: #363636; color: #ffffff; padding: 12px 25px; border-radius: 5px; text-decoration: none; margin-right: 10px; display: inline-block;">
+                                <i class="fa fa-user"></i> Profile
+                            </a>
+                            <a href="#/logout" style="background: #f36100; color: #ffffff; padding: 12px 25px; border-radius: 5px; text-decoration: none; display: inline-block;">
+                                <i class="fa fa-sign-out"></i> Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs: one per entity -->
+        <div class="admin-tabs" id="admin-tabs">
+            <button class="admin-tab active" data-tab="overview"><i class="fa fa-dashboard"></i> Overview</button>
+            <button class="admin-tab" data-tab="users"><i class="fa fa-users"></i> Users</button>
+            <button class="admin-tab" data-tab="categories"><i class="fa fa-tags"></i> Categories</button>
+            <button class="admin-tab" data-tab="trainers"><i class="fa fa-user-circle"></i> Trainers</button>
+            <button class="admin-tab" data-tab="classes"><i class="fa fa-calendar"></i> Classes</button>
+            <button class="admin-tab" data-tab="memberships"><i class="fa fa-id-card"></i> Plans</button>
+            <button class="admin-tab" data-tab="bookings"><i class="fa fa-list-alt"></i> Bookings</button>
+            <button class="admin-tab" data-tab="userMemberships"><i class="fa fa-credit-card"></i> User Memberships</button>
+        </div>
+
+        <!-- Overview -->
+        <div id="admin-overview">
+            <div class="row">
+                <div class="col-lg col-md-4 col-6"><div class="if-card text-center"><h3 id="stat-users" style="color: #ffffff; font-weight: 700;">-</h3><p style="margin: 0;">Members</p></div></div>
+                <div class="col-lg col-md-4 col-6"><div class="if-card text-center"><h3 id="stat-classes" style="color: #ffffff; font-weight: 700;">-</h3><p style="margin: 0;">Upcoming Classes</p></div></div>
+                <div class="col-lg col-md-4 col-6"><div class="if-card text-center"><h3 id="stat-trainers" style="color: #ffffff; font-weight: 700;">-</h3><p style="margin: 0;">Trainers</p></div></div>
+                <div class="col-lg col-md-6 col-6"><div class="if-card text-center"><h3 id="stat-bookings" style="color: #ffffff; font-weight: 700;">-</h3><p style="margin: 0;">Active Bookings</p></div></div>
+                <div class="col-lg col-md-6 col-12"><div class="if-card text-center"><h3 id="stat-memberships" style="color: #ffffff; font-weight: 700;">-</h3><p style="margin: 0;">Active Memberships</p></div></div>
+            </div>
+            <div class="row">
+                <div class="col-lg-7">
+                    <div class="if-card">
+                        <h4><i class="fa fa-calendar-check-o"></i> Upcoming Classes</h4>
+                        <div class="table-responsive"><table class="admin-table" id="admin-upcoming"></table></div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="if-card">
+                        <h4><i class="fa fa-cloud"></i> Training Weather in Sarajevo</h4>
+                        <div id="admin-weather"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- One entity (users, categories, ...): the table is built by js/pages/admin-page.js -->
+        <div id="admin-entity" class="if-card" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
+                <h4 id="admin-entity-title" style="margin: 0;"></h4>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <input type="search" id="admin-search" class="if-input admin-search" placeholder="Search...">
+                    <button type="button" id="admin-add" class="primary-btn if-btn"><i class="fa fa-plus"></i> ADD</button>
+                </div>
+            </div>
+            <div class="table-responsive"><table class="admin-table" id="admin-table"></table></div>
+        </div>
+    </div>
+</section>
+
+<!-- Add / edit form: the fields are built from the entity configuration in admin-page.js -->
+<div class="modal fade" id="admin-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <form class="modal-content if-modal" id="admin-form">
+            <div class="modal-header">
+                <h5 class="modal-title" id="admin-modal-title"></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body"><div class="row" id="admin-form-fields"></div></div>
+            <div class="modal-footer">
+                <button type="button" class="if-btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="primary-btn if-btn" id="admin-save">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Read-only details, e.g. the members of a class -->
+<div class="modal fade" id="admin-info-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content if-modal">
+            <div class="modal-header">
+                <h5 class="modal-title" id="admin-info-title"></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body" id="admin-info-body"></div>
+        </div>
+    </div>
+</div>

@@ -6,7 +6,28 @@ require_once __DIR__ . '/../dao/MembershipDao.php';
 class UserMembershipService extends BaseService {
     protected array $fields = ['user_id', 'membership_id', 'start_date', 'end_date'];
     public function __construct() { parent::__construct(new UserMembershipDao(), 'User membership'); }
-    public function create(array $data): array {
+    /** Same URL, different data: admins get every membership, a user only their own. */
+    public function getAllFor(?array $currentUser): array {
+        if ($currentUser === null || $this->isAdmin($currentUser)) { return $this->dao->getAllWithDetails(); }
+        return $this->dao->getByUser($currentUser['id']);
+    }
+    public function getByIdFor($id, ?array $currentUser): array {
+        $membership = $this->find($id);
+        $this->checkOwner($membership, $currentUser);
+        return $membership;
+    }
+    public function create(array $data, ?array $currentUser = null): array {
+        if ($currentUser !== null && !$this->isAdmin($currentUser)) {
+            // A user only chooses the plan. The membership is always THEIRS and starts today,
+            // or the day after their current membership ends.
+            Validator::fields($data, ['membership_id']);
+            $start = new DateTimeImmutable('today');
+            $lastEnd = $this->dao->getLastEndDate($currentUser['id']);
+            if ($lastEnd !== null && new DateTimeImmutable($lastEnd) >= $start) {
+                $start = (new DateTimeImmutable($lastEnd))->modify('+1 day');
+            }
+            $data = ['user_id' => $currentUser['id'], 'membership_id' => $data['membership_id'], 'start_date' => $start->format('Y-m-d')];
+        }
         $data = $this->input($data);
         Validator::required($data, ['user_id', 'membership_id', 'start_date']);
         Validator::integer($data['user_id'], 'user_id');
@@ -45,13 +66,14 @@ class UserMembershipService extends BaseService {
         }
         return (new UserDao())->withLockedRow($current['user_id'], fn() => parent::update($id, $data));
     }
-    public function getByUser($id): array {
+    public function getByUser($id, ?array $currentUser = null): array {
         Validator::integer($id, 'user_id');
+        $this->checkOwner(['user_id' => $id], $currentUser);
         if (!(new UserDao())->getById($id)) { throw new NotFoundException('User not found.'); }
         return $this->dao->getByUser($id);
     }
-    public function getActive($id): array {
-        $this->getByUser($id);
+    public function getActive($id, ?array $currentUser = null): array {
+        $this->getByUser($id, $currentUser);
         $row = $this->dao->getActiveMembership($id);
         if (!$row) { throw new NotFoundException('No active membership found.'); }
         return $row;

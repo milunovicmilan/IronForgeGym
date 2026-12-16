@@ -4,9 +4,10 @@
     "type": "project",
     "require": {
         "php": ">=8.2",
+        "ext-curl": "*",
         "ext-pdo": "*",
         "ext-pdo_mysql": "*",
-        "ext-curl": "*",
+        "firebase/php-jwt": "^7.0",
         "flightphp/core": "^3.19",
         "zircote/swagger-php": "^6.12"
     },

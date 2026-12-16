@@ -26,7 +26,24 @@ class BookingService extends BaseService {
             }
         }
     }
-    public function create(array $data): array {
+    /** Same URL, different data: admins get every booking, a user only their own. */
+    public function getAllFor(?array $currentUser): array {
+        if ($currentUser === null || $this->isAdmin($currentUser)) { return $this->dao->getAllWithDetails(); }
+        return $this->dao->getByUser($currentUser['id']);
+    }
+    public function getByIdFor($id, ?array $currentUser): array {
+        $booking = $this->find($id);                 // 404 if it does not exist
+        $this->checkOwner($booking, $currentUser);   // 403 if it is not yours
+        return $booking;
+    }
+    public function create(array $data, ?array $currentUser = null): array {
+        if ($currentUser !== null && !$this->isAdmin($currentUser)) {
+            // A user always books for THEMSELVES: user_id and status from the body are ignored.
+            $data['user_id'] = $currentUser['id'];
+            unset($data['status']);
+        } elseif ($currentUser !== null) {
+            $data += ['user_id' => $currentUser['id']];
+        }
         $data += ['status' => 'booked'];
         Validator::required($data, ['class_id']);
         Validator::integer($data['class_id'], 'class_id');
@@ -44,9 +61,14 @@ class BookingService extends BaseService {
         }
         return (new ClassDao())->withLockedRow($current['class_id'], fn() => parent::update($id, $data));
     }
-    public function cancel($id): array { return $this->update($id, ['status' => 'cancelled']); }
-    public function getByUser($id): array {
+    public function cancel($id, ?array $currentUser = null): array {
+        $booking = $this->find($id);
+        $this->checkOwner($booking, $currentUser);
+        return $this->update($id, ['status' => 'cancelled']);
+    }
+    public function getByUser($id, ?array $currentUser = null): array {
         Validator::integer($id, 'user_id');
+        $this->checkOwner(['user_id' => $id], $currentUser);
         if (!(new UserDao())->getById($id)) { throw new NotFoundException('User not found.'); }
         return $this->dao->getByUser($id);
     }

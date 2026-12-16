@@ -4,11 +4,16 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $base = rtrim(getenv('API_TEST_URL') ?: '', '/');
 if (!$base) { fwrite(STDERR, "Set API_TEST_URL to your Apache backend URL first.\n"); exit(1); }
 $cleanup = [];
+$token = null; // M4: fixture and booking routes need an admin JWT.
+function authHeaders(): array {
+    global $token;
+    return $token ? ['Content-Type: application/json', 'Authorization: Bearer ' . $token] : ['Content-Type: application/json'];
+}
 function callApi($method, $path, $body = null) {
     global $base;
     $c = curl_init($base . $path);
     curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_TIMEOUT => 10,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json']]);
+        CURLOPT_HTTPHEADER => authHeaders()]);
     if ($body !== null) { curl_setopt($c, CURLOPT_POSTFIELDS, json_encode($body)); }
     $raw = curl_exec($c); $status = curl_getinfo($c, CURLINFO_RESPONSE_CODE); curl_close($c);
     return [$status, json_decode($raw, true, 512, JSON_THROW_ON_ERROR)];
@@ -26,7 +31,7 @@ function simultaneousBookings($class, $users): array {
     foreach ($users as $user) {
         $c = curl_init($base . '/bookings');
         curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 15,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_HTTPHEADER => authHeaders(),
             CURLOPT_POSTFIELDS => json_encode(['user_id' => $user, 'class_id' => $class])]);
         curl_multi_add_handle($multi, $c); $handles[] = $c;
     }
@@ -47,6 +52,9 @@ function simultaneousBookings($class, $users): array {
 }
 $failed = false;
 try {
+    [$status, $login] = callApi('POST', '/auth/login', ['email' => 'admin@ironforge.example', 'password' => 'password']);
+    if ($status !== 200 || empty($login['token'])) { throw new RuntimeException('Admin login failed.'); }
+    $token = $login['token'];
     $tag = bin2hex(random_bytes(6));
     $users = [];
     for ($i = 0; $i < 2; $i++) {

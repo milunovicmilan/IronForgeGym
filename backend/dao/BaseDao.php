@@ -18,11 +18,11 @@ class BaseDao {
             ],
             'trainers' => [
                 'trainer_id','full_name','specialization',
-                'phone','email','experience_years'
+                'phone','email','experience_years','image'
             ],
             'classes' => [
                 'class_id','title','description','category_id',
-                'trainer_id','schedule_time','capacity'
+                'trainer_id','schedule_time','capacity','image'
             ],
             'memberships' => [
                 'membership_id','name','description',

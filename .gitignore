@@ -142,13 +142,11 @@ vite.config.ts.timestamp-*
 /backend/config/config.php
 /backend/config/.env
 /backend/.env
+!/backend/logs/
 /backend/logs/*
 !/backend/logs/.gitkeep
 **/vendor/
 
-/backend/config/config.php
 /backend/rest/config.php
 /vendor/
 /backend/vendor/
-/backend/logs/
-*.log

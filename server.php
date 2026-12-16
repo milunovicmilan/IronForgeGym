@@ -27,6 +27,8 @@ if ($path === '/backend' || str_starts_with($path, '/backend/')) {
     $_SERVER['SCRIPT_NAME'] = '/backend/index.php';
     require $root . '/backend/index.php'; return true;
 }
+if ($path === '/frontend') { header('Location: /frontend/'); return true; }
+if ($path === '/frontend/') { header('Content-Type: text/html; charset=utf-8'); readfile($root . '/frontend/index.html'); return true; }
 if (str_starts_with($path, '/frontend/') && is_file($root . $path) && pathinfo($path, PATHINFO_EXTENSION) !== 'php') { return false; }
 http_response_code(404);
 return true;

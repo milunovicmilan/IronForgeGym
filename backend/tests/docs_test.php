@@ -16,7 +16,7 @@ foreach ($routes as $file) {
         foreach (explode('|', $methods) as $method) {
             $operation = $spec['paths'][$path][strtolower($method)] ?? null;
             if (!$operation) { throw new RuntimeException("Missing documentation: $method $path"); }
-            $success = $method === 'POST' && !str_ends_with($path, '/cancel') ? '201' : '200';
+            $success = $method === 'POST' && !str_ends_with($path, '/cancel') && $path !== '/auth/login' ? '201' : '200';
             if (!isset($operation['responses'][$success])) { throw new RuntimeException("Missing $success: $method $path"); }
             if (str_contains($path, '{id}')) {
                 $ids = array_filter($operation['parameters'] ?? [], fn($p) => $p['name'] === 'id' && $p['in'] === 'path' && ($p['required'] ?? false));
@@ -32,3 +32,8 @@ $errorFields = $spec['components']['schemas']['Error']['properties'] ?? [];
 if (!isset($errorFields['status'], $errorFields['error'])) { throw new RuntimeException('Wrong Error schema.'); }
 if (!isset($spec['paths']['/weather/sarajevo']['get']['responses']['503'])) { throw new RuntimeException('Weather failure not documented.'); }
 echo 'PASS OpenAPI: ' . count($spec['paths']) . ' paths, ' . $count . ' documented operations, ' . count($spec['components']['schemas']) . " schemas.\n";
+// Milestone 4: JWT security is documented, public routes are marked public.
+if (($spec['components']['securitySchemes']['bearerAuth']['scheme'] ?? '') !== 'bearer') { throw new RuntimeException('bearerAuth missing.'); }
+if (($spec['paths']['/auth/login']['post']['security'] ?? null) !== []) { throw new RuntimeException('/auth/login must be public.'); }
+if (!isset($spec['paths']['/users']['get']['responses']['401'], $spec['paths']['/users']['get']['responses']['403'])) { throw new RuntimeException('401/403 missing on /users.'); }
+echo "PASS OpenAPI security: bearerAuth, public auth routes, 401/403 answers.\n";

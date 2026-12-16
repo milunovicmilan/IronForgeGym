@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../utils/Validator.php';
+require_once __DIR__ . '/../utils/Roles.php';
 abstract class BaseService {
     protected array $fields = [];
     public function __construct(protected $dao, protected string $entity) {}
@@ -47,6 +48,16 @@ abstract class BaseService {
                 throw new ValidationException('The operation conflicts with an existing or referenced record.');
             }
             throw $e;
+        }
+    }
+    protected function isAdmin(?array $currentUser): bool {
+        return ($currentUser['role'] ?? null) === Roles::ADMIN;
+    }
+    /** Ownership: a regular user may only access their own rows (403 otherwise). Admins may access everything. */
+    protected function checkOwner(array $entity, ?array $currentUser): void {
+        if ($currentUser === null || $this->isAdmin($currentUser)) { return; }
+        if ((int)($entity['user_id'] ?? 0) !== (int)$currentUser['id']) {
+            throw new ForbiddenException('You can only access your own ' . strtolower($this->entity) . 's.');
         }
     }
     abstract protected function validate(array $data, ?int $id = null): void;

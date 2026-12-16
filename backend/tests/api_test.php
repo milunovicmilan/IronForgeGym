@@ -18,11 +18,14 @@ if (!$url) {
 }
 $checks = 0;
 $cleanup = [];
+$token = null; // JWT sent as "Authorization: Bearer <token>" when set
 function request(string $method, string $path, mixed $body = null, ?string $raw = null): array {
-    global $url;
+    global $url, $token;
     $curl = curl_init($url . $path);
+    $headers = ['Content-Type: application/json', 'Accept: application/json'];
+    if ($token !== null) { $headers[] = 'Authorization: Bearer ' . $token; }
     $options = [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_TIMEOUT => 10,
-                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json']];
+                CURLOPT_HTTPHEADER => $headers];
     if ($body !== null || $raw !== null) { $options[CURLOPT_POSTFIELDS] = $raw ?? json_encode($body); }
     curl_setopt_array($curl, $options);
     $answer = curl_exec($curl);
@@ -64,6 +67,18 @@ try {
     $tag = bin2hex(random_bytes(6));
     expect('GET', '/', 200);
     expect('GET', '/not-an-endpoint', 404);
+    // Milestone 4: authentication. Public catalog works without a token, everything else needs one.
+    expect('GET', '/classes', 200); expect('GET', '/memberships', 200);
+    expect('GET', '/users', 401); expect('GET', '/bookings', 401); expect('POST', '/categories', 401, ['name' => 'No token']);
+    expect('POST', '/auth/login', 401, ['email' => 'admin@ironforge.example', 'password' => 'wrong-password']);
+    expect('POST', '/auth/login', 400, ['email' => 'admin@ironforge.example']);
+    $token = 'not.a.valid.token';
+    expect('GET', '/bookings', 401);
+    $admin = expect('POST', '/auth/login', 200, ['email' => 'admin@ironforge.example', 'password' => 'password']);
+    if (empty($admin['token']) || isset($admin['user']['password_hash'])) { throw new RuntimeException('Bad login answer.'); }
+    $adminToken = $admin['token'];
+    $token = $adminToken;
+    expect('GET', '/auth/me', 200);
     expect('GET', '/users/abc', 404);
     expect('GET', '/users/0', 400);
     expect('GET', '/users/2147483647', 404);
@@ -82,6 +97,8 @@ try {
     expect('POST', '/memberships', 400, ['name' => 'Bad plan', 'price' => -1, 'duration_months' => 1]);
     $classData = ['title' => 'HTTP Class', 'category_id' => $cid, 'trainer_id' => $tid, 'schedule_time' => gmdate('Y-m-d H:i:s', time() + 86400 * 7), 'capacity' => 1];
     $class = createRow('/classes', 'class_id', $classData); $clid = $class['class_id'];
+    $class2 = createRow('/classes', 'class_id', ['image' => 'hero-1.jpg'] + $classData);
+    expect('POST', '/classes', 400, ['image' => 'evil.php'] + $classData);
     expect('GET', '/classes/upcoming', 200); expect('GET', '/classes/available', 200);
     expect('GET', "/classes/$clid/details", 200);
     expect('DELETE', "/categories/$cid", 400); expect('DELETE', "/trainers/$tid", 400);
@@ -105,6 +122,41 @@ try {
         }
         if ($path === '/users' && (isset($row['password_hash']) || isset($row['password']))) { throw new RuntimeException('Hash leaked after update.'); }
     }
+    // Milestone 4: roles and ownership, with a freshly registered regular user.
+    $token = null;
+    expect('POST', '/auth/register', 400, ['full_name' => 'Wannabe Admin', 'email' => "role-$tag@example.test", 'password' => 'RolePass123', 'role' => 'admin']);
+    $reg = expect('POST', '/auth/register', 201, ['full_name' => 'Regular Member', 'email' => "member-$tag@example.test", 'password' => 'MemberPass123']);
+    $cleanup[] = ['/users', $reg['user']['user_id']];
+    if ($reg['user']['role'] !== 'user' || empty($reg['token'])) { throw new RuntimeException('Registration must create a regular user with a token.'); }
+    $memberId = $reg['user']['user_id'];
+    $memberToken = expect('POST', '/auth/login', 200, ['email' => "member-$tag@example.test", 'password' => 'MemberPass123'])['token'];
+    $token = $memberToken;
+    expect('GET', '/classes', 200);
+    expect('GET', '/users', 403); expect('POST', '/categories', 403, ['name' => "Member $tag"]);
+    expect('DELETE', "/classes/$clid", 403); expect('GET', "/classes/$clid/bookings", 403);
+    expect('GET', "/users/$uid/bookings", 403); expect('GET', "/bookings/$bid", 403);
+    expect('POST', "/bookings/$bid/cancel", 403); expect('PATCH', "/bookings/$bid", 403, ['status' => 'booked']);
+    expect('GET', "/users/$memberId/bookings", 200);
+    if (expect('GET', '/bookings', 200) !== []) { throw new RuntimeException('A new user must see only their own (no) bookings.'); }
+    $own = expect('POST', '/bookings', 201, ['user_id' => $uid, 'class_id' => $class2['class_id']]);
+    if ((int)$own['user_id'] !== (int)$memberId) { throw new RuntimeException('user_id must come from the token.'); }
+    expect('GET', "/bookings/{$own['booking_id']}", 200);
+    expect('POST', "/bookings/{$own['booking_id']}/cancel", 200);
+    $ownPlan = expect('POST', '/user-memberships', 201, ['membership_id' => $mid]);
+    if ((int)$ownPlan['user_id'] !== (int)$memberId || $ownPlan['start_date'] !== date('Y-m-d')) { throw new RuntimeException('Own membership must start today.'); }
+    $next = expect('POST', '/user-memberships', 201, ['membership_id' => $mid]);
+    if ($next['start_date'] <= $ownPlan['end_date']) { throw new RuntimeException('A second plan must start after the first one.'); }
+    expect('POST', '/user-memberships', 400, ['membership_id' => $mid, 'user_id' => $uid]);
+    expect('GET', "/user-memberships/$lid", 403); expect('DELETE', "/user-memberships/{$ownPlan['user_membership_id']}", 403);
+    expect('PATCH', '/auth/me', 400, ['password' => 'NewMember123', 'current_password' => 'wrong']);
+    $changed = expect('PATCH', '/auth/me', 200, ['full_name' => 'Renamed Member', 'password' => 'NewMember123', 'current_password' => 'MemberPass123']);
+    if ($changed['user']['full_name'] !== 'Renamed Member' || empty($changed['token'])) { throw new RuntimeException('Profile update failed.'); }
+    expect('PATCH', '/auth/me', 400, ['role' => 'admin']);
+    expect('POST', '/auth/login', 200, ['email' => "member-$tag@example.test", 'password' => 'NewMember123']);
+    $token = $adminToken;
+    expect('DELETE', "/users/{$admin['user']['user_id']}", 400);
+    expect('PATCH', "/users/{$admin['user']['user_id']}", 400, ['role' => 'user']);
+    if (count(expect('GET', '/bookings', 200)) < 2) { throw new RuntimeException('Admin must see every booking.'); }
     foreach (array_reverse($cleanup) as [$path, $id]) {
         expect('DELETE', "$path/$id", 200); expect('GET', "$path/$id", 404);
     }
@@ -112,6 +164,7 @@ try {
     echo "ALL API TESTS PASSED ($checks HTTP checks; 7 entities).\n";
 } catch (Throwable $e) { $failed = true; fwrite(STDERR, 'FAIL: ' . $e->getMessage() . PHP_EOL); }
 finally {
+    $token = $adminToken ?? null;
     foreach (array_reverse($cleanup) as [$path, $id]) {
         try { request('DELETE', "$path/$id"); } catch (Throwable $e) { fwrite(STDERR, "Cleanup failed: $path/$id\n"); }
     }

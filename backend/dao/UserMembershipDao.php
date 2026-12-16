@@ -19,6 +19,27 @@ class UserMembershipDao extends BaseDao {
        return $stmt->fetchAll();
    }
 
+   /** All memberships with the member's name and the plan name (admin panel). */
+   public function getAllWithDetails() {
+       $stmt = $this->connection->prepare("
+           SELECT um.*, u.full_name AS user_name, u.email AS user_email,
+                  m.name AS membership_name, m.price
+           FROM user_memberships um
+           LEFT JOIN users u ON um.user_id = u.user_id
+           LEFT JOIN memberships m ON um.membership_id = m.membership_id
+           ORDER BY um.start_date DESC
+       ");
+       $stmt->execute();
+       return $stmt->fetchAll();
+   }
+
+   /** The last day covered by any of the user's memberships (null if none). */
+   public function getLastEndDate($userId) {
+       $stmt = $this->connection->prepare("SELECT MAX(end_date) FROM user_memberships WHERE user_id = :user_id");
+       $stmt->execute(['user_id' => $userId]);
+       return $stmt->fetchColumn() ?: null;
+   }
+
    public function getActiveMembership($userId) {
        $stmt = $this->connection->prepare("
            SELECT um.*, m.name, m.description, m.price 

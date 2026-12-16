@@ -2,22 +2,29 @@
 ini_set('display_errors', '0');
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/utils/RequestBody.php';
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/middleware/RoleMiddleware.php';
+require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
+require_once __DIR__ . '/middleware/ErrorMiddleware.php';
+
 foreach (['user' => 'User', 'category' => 'Category', 'trainer' => 'Trainer', 'class' => 'Class',
-          'membership' => 'Membership', 'booking' => 'Booking', 'userMembership' => 'UserMembership', 'weather' => 'Weather'] as $name => $class) {
+          'membership' => 'Membership', 'booking' => 'Booking', 'userMembership' => 'UserMembership',
+          'weather' => 'Weather', 'auth' => 'Auth'] as $name => $class) {
     Flight::register($name . 'Service', $class . 'Service');
 }
-Flight::map('error', function (Throwable $e) {
-    $status = $e instanceof HttpException ? $e->getStatus() : 500;
-    $message = $e instanceof HttpException ? $e->getMessage() : 'Something went wrong on the server. Please try again later.';
-    if ($status === 500) { Logger::error(get_class($e) . ': ' . $e->getMessage()); }
-    Flight::response()->clearBody()->status($status)->header('Content-Type', 'application/json; charset=utf-8')
-        ->write(json_encode(['status' => $status, 'error' => $message], JSON_INVALID_UTF8_SUBSTITUTE))->send();
-});
-Flight::map('notFound', function () {
-    Flight::json(['status' => 404, 'error' => 'Endpoint not found.'], 404);
-});
+
+// Global middleware: every request is logged to info.log, every exception becomes JSON (+ error.log).
+$requestLogger = new RequestLogMiddleware();
+Flight::before('start', function () use ($requestLogger) { $requestLogger->before(); });
+$errorHandler = new ErrorMiddleware();
+Flight::map('error', [$errorHandler, 'handle']);
+Flight::map('notFound', [$errorHandler, 'notFound']);
+
 Flight::route('GET /', function () {
     Flight::json(['app' => 'IronForge Gym API', 'message' => 'The backend is running.', 'docs' => 'public/v1/docs/']);
 });
+
+// Every routes file decides which of its routes are public, which need a login (AuthMiddleware)
+// and which are for admins only (AuthMiddleware + RoleMiddleware). See the permission matrix in README.md.
 foreach (glob(__DIR__ . '/routes/*Routes.php') as $file) { require $file; }
 Flight::start();
